@@ -30,6 +30,7 @@ Generate BIR-compliant Books of Accounts reports, including:
 
 * Sales Journal
 * Purchase Journal
+* Cash Disbursements Journal
 * Inventory Book
 * General Journal
 * General Ledger
@@ -177,15 +178,9 @@ This module assists in generating BIR reports and tax forms and implementing acc
 
 ---
 
-## For Inquiries
+## Support
 
-For product inquiries, demonstrations, licensing information, or technical assistance regarding **XSI BIR CAS**, please contact:
-
-**Matthew Velmonte**
-📧 Email: [matthew.velmonte@xurpas.com](mailto:matthew.velmonte@xurpas.com)
-📱 Viber: +63 917 307 4863
-
-We will be happy to assist you with product information, deployment options, implementation services, and licensing inquiries.
+For bug reports, feature requests, or questions regarding the application, please open an issue in this repository.
 
 ---
 
