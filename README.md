@@ -30,6 +30,7 @@ Generate BIR-compliant Books of Accounts reports, including:
 
 * Sales Journal
 * Purchase Journal
+* Cash Receipts Journal
 * Cash Disbursements Journal
 * Inventory Book
 * General Journal
