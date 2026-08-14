@@ -24,9 +24,9 @@ After installation, the app adds a **BIR** submodule under the ERPNext **Account
 
 ---
 
-### BIR Books of Accounts
+### BIR Books of Accounts / Audit
 
-Generate BIR-compliant Books of Accounts reports, including:
+Generate BIR-compliant Books of Accounts and Audit reports, including:
 
 * Sales Journal
 * Purchase Journal
@@ -35,6 +35,7 @@ Generate BIR-compliant Books of Accounts reports, including:
 * Inventory Book
 * General Journal
 * General Ledger
+* Audit Trail
 
 ---
 
@@ -99,6 +100,7 @@ These print formats integrate with ERPNext Payment Entries and support CAS-compl
 * BIR-compliant tax forms
 * CAS-compliant Sales Invoice print formats
 * CAS-compliant Payment Entry receipt formats
+* CAS-compliant Audit Trail
 * Configurable Sales Invoice approval workflow
 * Electronic approval signatures
 * Centralized BIR configuration
@@ -114,8 +116,76 @@ Install the application into your Frappe Bench:
 ```bash
 bench get-app https://github.com/xurpasgroup/xsi_bir_cas.git
 bench --site <site_name> install-app xsi_bir_cas
+bench build --app xsi_bir_cas
 bench --site <site_name> migrate
 ```
+
+### Build Application Assets
+
+After installing the application, run:
+
+```bash
+bench build --app xsi_bir_cas
+```
+
+XSI BIR CAS includes client-side JavaScript that is loaded through Frappe's asset bundling system. Frappe compiles these JavaScript source files into browser-ready asset bundles during `bench build`.
+
+Installing the application or running `bench migrate` does not guarantee that these bundled assets have been rebuilt. If `bench build` is not performed after installing or updating a version containing JavaScript changes, users may continue to receive an older version of the application's JavaScript or the required bundle may not be available.
+
+For this reason, `bench build --app xsi_bir_cas` should be performed whenever the application is:
+
+* installed on a new Frappe Bench;
+* updated from the Git repository; or
+* deployed with changes to its JavaScript or other bundled frontend assets.
+
+After building the application, users may need to perform a hard refresh of their browser to clear previously cached assets.
+
+---
+
+## Updating the Application
+
+When updating an existing installation, the recommended deployment sequence is:
+
+```bash
+cd ~/frappe-bench
+
+git -C apps/xsi_bir_cas pull
+
+bench build --app xsi_bir_cas
+
+bench --site <site_name> migrate
+
+bench restart
+```
+
+If the update includes Python package dependency changes, additional dependency installation may be required depending on the release.
+
+### Sales Invoice Approval Workflow
+
+XSI BIR CAS includes the **Sales Invoice Approval** workflow. The workflow may be enabled or disabled by the administrator depending on the organization's accounting procedures.
+
+After running:
+
+```bash
+bench --site <site_name> migrate
+```
+
+verify that the **Sales Invoice Approval** workflow has retained its previous **Active/Inactive** setting.
+
+Navigate to:
+
+**Workflow → Sales Invoice Approval**
+
+and check the **Is Active** setting.
+
+For an existing installation, the workflow should remain in the state selected by the site administrator:
+
+* If the workflow was **Active** before the update, verify that it remains **Active**.
+* If the workflow was **Inactive** before the update, verify that it remains **Inactive**.
+
+This check is important because application fixtures may include the Sales Invoice Approval workflow definition. Fixture synchronization occurs during migration, and changes to the application's fixture configuration may affect values stored in the site's Workflow record.
+
+Do not enable the workflow automatically unless the organization intends to use the XSI BIR CAS Sales Invoice approval process.
 
 ---
 
@@ -132,8 +202,10 @@ After installation:
    * Preparer
    * Checker
    * Approver
+6. If the organization will use the included Sales Invoice approval process, open **Sales Invoice Approval** under **Workflow** and enable **Is Active**.
 
----
+The workflow may be left inactive for organizations that use a different Sales Invoice approval process.
+
 
 ## Usage
 
@@ -187,8 +259,10 @@ For bug reports, feature requests, or questions regarding the application, pleas
 
 ## License
 
-Copyright © 2026 XSI.
+Copyright © 2026 Xurpas Software Inc. All rights reserved.
 
-This software is proprietary and confidential. All rights reserved.
+This software is **proprietary and confidential**.
 
-No part of this software may be reproduced, distributed, modified, or transmitted in any form or by any means without the prior written permission of XSI.
+No part of this software, including its source code, documentation, designs, or related materials, may be reproduced, distributed, copied, modified, sublicensed, transmitted, disclosed, or otherwise used without the prior written permission of Xurpas Software Inc.
+
+Unauthorized copying, distribution, modification, or use of this software is strictly prohibited.
