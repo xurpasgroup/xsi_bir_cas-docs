@@ -159,7 +159,9 @@ The SLS summarizes sales by customer and classifies transactions into:
 
 - VAT Exempt Sales
 - Zero-Rated Sales
-- VATable Sales
+- VATable Sales - Services
+- VATable Sales - Capital Goods
+- VATable Sales - Other Goods
 - Output Tax
 
 The RELIEF reports use the **BIR VAT Classification** configured on Item Tax Templates to distinguish VATable, Zero-Rated, and VAT Exempt transactions.
@@ -333,27 +335,39 @@ Before using the RELIEF reports and DAT File Generators, configure the Item Tax 
 
 The application adds the **BIR VAT Classification** field to the ERPNext **Item Tax Template** doctype.
 
-Each Item Tax Template used for purchases should be assigned one of the following classifications:
+The BIR VAT Classification determines how Sales and Purchase Invoice Items are classified in BIR VAT reports and the **Reconciliation of Listings for Enforcement (RELIEF)** DAT file generators.
 
-- **VATable** - Purchases subject to VAT.
-- **Zero Rated** - Purchases subject to 0% VAT.
-- **VAT Exempt** - Purchases exempt from VAT.
+The supported classifications are:
+
+- **VATable - Services** - VATable purchases of services.
+- **VATable - Capital Goods** - VATable purchases of capital goods.
+- **VATable - Other Goods** - VATable purchases of goods other than capital goods.
+- **Zero Rated** - Transactions subject to 0% VAT.
+- **VAT Exempt** - Transactions exempt from VAT.
+
+For purchases, the specific VATable classification determines whether the amount is reported under **VATable Services**, **VATable Capital Goods**, or **VATable Other Goods** in the RELIEF Summary List of Purchases (SLP).
+
+For sales, all three VATable classifications are reported as **VATable Sales** in the RELIEF Summary List of Sales (SLS).
 
 Example:
 
 | Item Tax Template | BIR VAT Classification | Tax Rate |
 | --- | --- | ---: |
-| Input VAT 12% | VATable | 12% |
+| Input VAT - Services 12% | VATable - Services | 12% |
+| Input VAT - Capital Goods 12% | VATable - Capital Goods | 12% |
+| Input VAT - Other Goods 12% | VATable - Other Goods | 12% |
 | Zero Rated | Zero Rated | 0% |
 | VAT Exempt | VAT Exempt | 0% |
 
-The Item Tax Template should then be assigned to the appropriate items or Purchase Invoice Items.
+The appropriate Item Tax Template should then be assigned to the applicable items or individual Sales/Purchase Invoice Items.
 
-> **Important:** Zero Rated and VAT Exempt purchases must use the appropriate BIR VAT Classification even though both may have a 0% tax rate. The RELIEF report uses the classification rather than the tax rate alone to distinguish these transactions.
+> **Important:** The RELIEF reports use the BIR VAT Classification rather than attempting to determine the VAT treatment from the tax rate alone. Missing or incorrect classifications may cause transactions to appear as **Unclassified**.
+
+> **Important:** Zero Rated and VAT Exempt transactions must use their respective BIR VAT Classifications even though both may have a 0% tax rate.
 
 #### Input VAT Account
 
-For VATable Item Tax Templates, configure the **Tax Rates** table with the appropriate Input VAT account.
+For VATable purchase Item Tax Templates, configure the **Tax Rates** table with the appropriate Input VAT account.
 
 The Account Name used for Input VAT must contain the text:
 
@@ -365,23 +379,40 @@ For example:
 - `Input VAT - CO`
 - `11430 - Input VAT - CO`
 
-The RELIEF purchase report uses the Input VAT account to identify and calculate the **Input Tax** associated with purchases.
+The RELIEF Summary List of Purchases report uses the Input VAT account to identify and calculate the **Input Tax** associated with purchases.
 
 > **Important:** If the VAT account name does not contain `Input VAT`, the tax amount may not be recognized as Input Tax by the RELIEF report.
 
-#### Recommended Setup
+#### Purchase Classification for RELIEF SLP
 
-For each company using BIR VAT reporting:
+Purchase Invoice Items are reported according to their BIR VAT Classification:
+
+| BIR VAT Classification | RELIEF SLP Category |
+| --- | --- |
+| VAT Exempt | Exempt Purchases |
+| Zero Rated | Zero Rated Purchases |
+| VATable - Services | VATable Services |
+| VATable - Capital Goods | VATable Capital Goods |
+| VATable - Other Goods | VATable Other Goods |
+
+**Purchases Subject to Final VAT Withheld** are determined separately from the applicable withholding tax and **ATC** configured in the Purchase Taxes and Charges rows. They are not determined by the BIR VAT Classification.
+
+This allows the VAT treatment and withholding tax treatment of a purchase to be configured independently.
+
+#### Recommended Purchase Setup
+
+For each company using BIR VAT and RELIEF purchase reporting:
 
 1. Create or configure an **Input VAT** account in the Chart of Accounts.
 2. Ensure the Account Name contains `Input VAT`.
-3. Create the required **Item Tax Templates**.
-4. Configure the appropriate tax account and rate in each template's **Tax Rates** table.
-5. Set the **BIR VAT Classification** of each Item Tax Template.
+3. Create the required purchase **Item Tax Templates**.
+4. Configure the appropriate Input VAT account and rate in each template's **Tax Rates** table.
+5. Set the appropriate **BIR VAT Classification** for each Item Tax Template.
 6. Assign the appropriate Item Tax Template to items or Purchase Invoice Items.
-7. Verify the classification before generating the **RELIEF - Summary List of Purchases (SLP)** report or DAT file.
+7. For purchases subject to withholding tax, assign the appropriate Tax Category / Purchase Taxes and Charges Template containing the correct ATC.
+8. Verify the classifications before generating the **RELIEF - Summary List of Purchases (SLP)** report or DAT file.
 
-Incorrect or missing BIR VAT classifications may cause purchases to be reported under the wrong RELIEF category or appear as unclassified.
+Incorrect or missing BIR VAT classifications may cause purchases to be reported under the wrong RELIEF category or appear as **Unclassified**.
 
 
 ### Output VAT Account Configuration for RELIEF Sales Reporting
@@ -414,37 +445,42 @@ Sales Invoice Items must also use an **Item Tax Template** with the appropriate 
 
 The supported classifications are:
 
-- **VATable** - Sales subject to VAT.
-- **Zero Rated** - Sales subject to 0% VAT.
-- **VAT Exempt** - Sales exempt from VAT.
+- **VATable - Services**
+- **VATable - Capital Goods**
+- **VATable - Other Goods**
+- **Zero Rated**
+- **VAT Exempt**
 
-Example:
+For RELIEF SLS purposes, all three VATable classifications are consolidated into **VATable Sales**:
 
-| Item Tax Template | BIR VAT Classification | Tax Rate |
-| --- | --- | ---: |
-| Output VAT 12% | VATable | 12% |
-| Zero Rated | Zero Rated | 0% |
-| VAT Exempt | VAT Exempt | 0% |
+| BIR VAT Classification | RELIEF SLS Category |
+| --- | --- |
+| VAT Exempt | VAT Exempt Sales |
+| Zero Rated | Zero Rated Sales |
+| VATable - Services | VATable Sales |
+| VATable - Capital Goods | VATable Sales |
+| VATable - Other Goods | VATable Sales |
+
+This allows the same Item Tax Templates and BIR VAT Classifications to be used consistently across purchase and sales transactions while providing the additional breakdown required by RELIEF SLP.
 
 The RELIEF SLS report uses the **BIR VAT Classification** rather than the tax rate alone when determining whether a sale is VATable, Zero Rated, or VAT Exempt.
 
 > **Important:** Zero Rated and VAT Exempt transactions must be assigned the correct BIR VAT Classification even though both may have a 0% tax rate.
 
-#### Recommended Setup
+#### Recommended Sales Setup
 
 For each company using RELIEF sales reporting:
 
 1. Create or configure an **Output VAT** account in the Chart of Accounts.
 2. Ensure the Account Name contains `Output VAT`.
-3. Create the required **Item Tax Templates** for sales.
-4. Configure the appropriate tax account and rate in each template's **Tax Rates** table.
-5. Set the **BIR VAT Classification** of each Item Tax Template.
+3. Create the required sales **Item Tax Templates**.
+4. Configure the appropriate Output VAT account and rate in each template's **Tax Rates** table.
+5. Set the appropriate **BIR VAT Classification** for each Item Tax Template.
 6. Assign the appropriate Item Tax Template to items or Sales Invoice Items.
 7. Verify that VATable Sales Invoices generate a tax row using the configured Output VAT account.
-8. Verify the **RELIEF - Summary List of Sales (SLS)** report before generating the corresponding submission file.
+8. Verify the **RELIEF - Summary List of Sales (SLS)** report before generating the corresponding DAT file.
 
-Sales Invoice Items without a configured BIR VAT Classification will appear as **Unclassified** in the RELIEF SLS report. These transactions should be corrected before generating the BIR submission.
-
+Sales Invoice Items without a valid BIR VAT Classification will appear as **Unclassified** in the RELIEF SLS report. These transactions should be corrected before generating the BIR submission.
 
 ## Usage
 
