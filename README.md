@@ -54,6 +54,118 @@ Generate PDF versions of the following BIR forms:
 * BIR Form 1600-PT-VAT
 * BIR Form 2316 (Manual Entry)
 
+--- 
+
+### BIR Tax Template Generator
+
+XSI BIR CAS can automatically generate ERPNext tax configuration based on the application's **Alphanumeric Tax Code (ATC)** master data. This simplifies the setup of withholding taxes and helps ensure that tax templates used in transactions contain the ATC information required by BIR reports and DAT file generators.
+
+The generator is available from **BIR Settings** and can create the required **Tax Categories** and corresponding tax templates for the selected company.
+
+#### Generated Tax Categories
+
+A **Tax Category** is automatically created for each applicable ATC using the same name as the ATC.
+
+For example:
+
+- `WC120` → Tax Category `WC120`
+- `WC160` → Tax Category `WC160`
+
+If the Tax Category already exists, the existing record is reused.
+
+#### Generated Tax Templates
+
+The generator can create:
+
+- **Purchase Taxes and Charges Templates**
+- **Sales Taxes and Charges Templates**
+
+Each generated template is configured using information from the corresponding ATC, including:
+
+- ATC
+- Tax rate
+- ATC description
+- Applicable withholding tax account
+- Tax Category
+
+The generated tax rows store the ATC in `custom_atc`, allowing BIR reports and DAT generators to consistently identify the applicable withholding tax classification.
+
+#### Withholding Tax Accounts
+
+Before generating templates, configure the following accounts in **BIR Settings**:
+
+- **Withholding Tax Payable Account** — used for withholding taxes on purchases
+- **Withholding Tax Receivable Account** — used for withholding taxes on sales
+
+The configured accounts must belong to the company selected in BIR Settings.
+
+#### Existing Tax Configuration
+
+The generator is designed to be non-destructive and can safely be run on sites with existing tax configuration.
+
+If a Tax Category already exists, it is reused. If a tax template for the company is already associated with the corresponding Tax Category, template creation is skipped.
+
+Existing templates are **not overwritten or modified**.
+
+For example, if the site already contains a manually configured Purchase Taxes and Charges Template associated with Tax Category `WC160`, the generator will leave that template unchanged.
+
+This allows the generator to be safely rerun when new ATCs are added without affecting previously configured tax templates.
+
+---
+
+### BIR DAT File Generators
+
+Generate BIR-compatible DAT files for electronic submission and validation of withholding tax and related alphalist reports.
+
+The application includes DAT file generators for:
+
+- **Alphalist of Percentage Tax Withheld (1600-PT)**
+- **Alphalist of Final Withholding VAT (1600-VT)**
+- **Alphalist of Expanded Withholding Tax (1601-EQ)**
+- **Alphalist of Final Withholding Tax (1601-FQ)**
+- **Alphalist of Payees Subject to Expanded Withholding Tax (1604-E Schedule 3)**
+- **Summary Alphalist of Withholding Taxes (SAWT)**
+
+The DAT generators use accounting transactions recorded in ERPNext, including Purchase Invoices, Sales Invoices, and Payment Entries where applicable, to prepare the corresponding BIR submission data.
+
+The **Summary Alphalist of Withholding Taxes (SAWT)** supports the preparation of withholding tax credit information from taxes withheld by customers and recorded against sales transactions.
+
+---
+
+### BIR Reconciliation of Listings for Enforcement (RELIEF)
+
+Generate BIR RELIEF reports and corresponding DAT files for VAT reporting.
+
+The application includes:
+
+- **RELIEF Summary List of Purchases (SLP)**
+- **RELIEF Summary List of Sales (SLS)**
+
+#### Summary List of Purchases (SLP)
+
+The SLP summarizes purchases by supplier and classifies transactions according to their BIR VAT treatment, including:
+
+- VAT Exempt Purchases
+- Zero-Rated Purchases
+- VATable Services
+- VATable Capital Goods
+- VATable Other Goods
+- Input Tax
+- Purchases Subject to Final VAT Withholding
+
+#### Summary List of Sales (SLS)
+
+The SLS summarizes sales by customer and classifies transactions into:
+
+- VAT Exempt Sales
+- Zero-Rated Sales
+- VATable Sales
+- Output Tax
+
+The RELIEF reports use the **BIR VAT Classification** configured on Item Tax Templates to distinguish VATable, Zero-Rated, and VAT Exempt transactions.
+
+Transactions without the required BIR VAT classification are identified as **Unclassified** and must be corrected before the corresponding RELIEF DAT file can be generated.
+
 ---
 
 ### Sales Invoice Approval Workflow
@@ -101,6 +213,11 @@ These print formats integrate with ERPNext Payment Entries and support CAS-compl
 * CAS-compliant Sales Invoice print formats
 * CAS-compliant Payment Entry receipt formats
 * CAS-compliant Audit Trail
+* BIR DAT file generators
+* BIR withholding tax Alphalists
+* Summary Alphalist of Withholding Taxes (SAWT)
+* BIR RELIEF Summary List of Purchases (SLP)
+* BIR RELIEF Summary List of Sales (SLS)
 * Configurable Sales Invoice approval workflow
 * Electronic approval signatures
 * Centralized BIR configuration
@@ -206,6 +323,128 @@ After installation:
 
 The workflow may be left inactive for organizations that use a different Sales Invoice approval process.
 
+### Item Tax Template Configuration for BIR VAT Reporting
+
+The **RELIEF - Summary List of Purchases (SLP)** report uses the **Item Tax Template** assigned to each Purchase Invoice Item to determine the appropriate BIR VAT classification.
+
+Before using the RELIEF reports and DAT File Generators, configure the Item Tax Templates used for purchases.
+
+#### BIR VAT Classification
+
+The application adds the **BIR VAT Classification** field to the ERPNext **Item Tax Template** doctype.
+
+Each Item Tax Template used for purchases should be assigned one of the following classifications:
+
+- **VATable** - Purchases subject to VAT.
+- **Zero Rated** - Purchases subject to 0% VAT.
+- **VAT Exempt** - Purchases exempt from VAT.
+
+Example:
+
+| Item Tax Template | BIR VAT Classification | Tax Rate |
+| --- | --- | ---: |
+| Input VAT 12% | VATable | 12% |
+| Zero Rated | Zero Rated | 0% |
+| VAT Exempt | VAT Exempt | 0% |
+
+The Item Tax Template should then be assigned to the appropriate items or Purchase Invoice Items.
+
+> **Important:** Zero Rated and VAT Exempt purchases must use the appropriate BIR VAT Classification even though both may have a 0% tax rate. The RELIEF report uses the classification rather than the tax rate alone to distinguish these transactions.
+
+#### Input VAT Account
+
+For VATable Item Tax Templates, configure the **Tax Rates** table with the appropriate Input VAT account.
+
+The Account Name used for Input VAT must contain the text:
+
+**`Input VAT`**
+
+For example:
+
+- `Input VAT`
+- `Input VAT - CO`
+- `11430 - Input VAT - CO`
+
+The RELIEF purchase report uses the Input VAT account to identify and calculate the **Input Tax** associated with purchases.
+
+> **Important:** If the VAT account name does not contain `Input VAT`, the tax amount may not be recognized as Input Tax by the RELIEF report.
+
+#### Recommended Setup
+
+For each company using BIR VAT reporting:
+
+1. Create or configure an **Input VAT** account in the Chart of Accounts.
+2. Ensure the Account Name contains `Input VAT`.
+3. Create the required **Item Tax Templates**.
+4. Configure the appropriate tax account and rate in each template's **Tax Rates** table.
+5. Set the **BIR VAT Classification** of each Item Tax Template.
+6. Assign the appropriate Item Tax Template to items or Purchase Invoice Items.
+7. Verify the classification before generating the **RELIEF - Summary List of Purchases (SLP)** report or DAT file.
+
+Incorrect or missing BIR VAT classifications may cause purchases to be reported under the wrong RELIEF category or appear as unclassified.
+
+
+### Output VAT Account Configuration for RELIEF Sales Reporting
+
+The **RELIEF - Summary List of Sales (SLS)** report uses the tax rows of submitted Sales Invoices to determine the **Output Tax** associated with VATable sales.
+
+To ensure that Output VAT is correctly recognized by the report, the Output VAT account used in **Sales Taxes and Charges** must be configured appropriately.
+
+#### Output VAT Account
+
+Create or configure the appropriate Output VAT account in the company's **Chart of Accounts**.
+
+The Account Name used for Output VAT must contain the text:
+
+**`Output VAT`**
+
+For example:
+
+- `Output VAT`
+- `Output VAT - CT`
+- `21420 - Output VAT - CT`
+
+The RELIEF Summary List of Sales report uses the Sales Invoice tax rows associated with this account to calculate the **Output Tax** reported for each customer.
+
+> **Important:** If the VAT account name does not contain `Output VAT`, the tax amount may not be recognized as Output Tax by the RELIEF report.
+
+#### Item Tax Template Configuration
+
+Sales Invoice Items must also use an **Item Tax Template** with the appropriate **BIR VAT Classification**.
+
+The supported classifications are:
+
+- **VATable** - Sales subject to VAT.
+- **Zero Rated** - Sales subject to 0% VAT.
+- **VAT Exempt** - Sales exempt from VAT.
+
+Example:
+
+| Item Tax Template | BIR VAT Classification | Tax Rate |
+| --- | --- | ---: |
+| Output VAT 12% | VATable | 12% |
+| Zero Rated | Zero Rated | 0% |
+| VAT Exempt | VAT Exempt | 0% |
+
+The RELIEF SLS report uses the **BIR VAT Classification** rather than the tax rate alone when determining whether a sale is VATable, Zero Rated, or VAT Exempt.
+
+> **Important:** Zero Rated and VAT Exempt transactions must be assigned the correct BIR VAT Classification even though both may have a 0% tax rate.
+
+#### Recommended Setup
+
+For each company using RELIEF sales reporting:
+
+1. Create or configure an **Output VAT** account in the Chart of Accounts.
+2. Ensure the Account Name contains `Output VAT`.
+3. Create the required **Item Tax Templates** for sales.
+4. Configure the appropriate tax account and rate in each template's **Tax Rates** table.
+5. Set the **BIR VAT Classification** of each Item Tax Template.
+6. Assign the appropriate Item Tax Template to items or Sales Invoice Items.
+7. Verify that VATable Sales Invoices generate a tax row using the configured Output VAT account.
+8. Verify the **RELIEF - Summary List of Sales (SLS)** report before generating the corresponding submission file.
+
+Sales Invoice Items without a configured BIR VAT Classification will appear as **Unclassified** in the RELIEF SLS report. These transactions should be corrected before generating the BIR submission.
+
 
 ## Usage
 
@@ -217,6 +456,11 @@ to access:
 
 * Books of Accounts reports
 * BIR tax forms
+* BIR DAT File Generators
+* Withholding Tax Alphalists
+* Summary Alphalist of Withholding Taxes (SAWT)
+* RELIEF Summary List of Purchases (SLP)
+* RELIEF Summary List of Sales (SLS)
 * BIR configuration settings
 
 Generate reports and forms by selecting the appropriate company and reporting period.
