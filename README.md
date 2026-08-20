@@ -170,9 +170,9 @@ Transactions without the required BIR VAT classification are identified as **Unc
 
 ---
 
-### Sales Invoice Approval Workflow
+### Sales / Purchase Invoice Approval Workflow
 
-The application includes a configurable **Preparer → Checker → Approver** workflow for Sales Invoices to support proper review, authorization, and segregation of duties.
+The application includes a configurable **Preparer → Checker → Approver** workflow for Sales / Purchase Invoices to support proper review, authorization, and segregation of duties.
 
 The workflow consists of three levels of responsibility:
 
@@ -220,7 +220,7 @@ These print formats integrate with ERPNext Payment Entries and support CAS-compl
 * Summary Alphalist of Withholding Taxes (SAWT)
 * BIR RELIEF Summary List of Purchases (SLP)
 * BIR RELIEF Summary List of Sales (SLS)
-* Configurable Sales Invoice approval workflow
+* Configurable Sales / Purchase Invoice approval workflow
 * Electronic approval signatures
 * Centralized BIR configuration
 * Philippine withholding tax support
@@ -279,9 +279,9 @@ bench restart
 
 If the update includes Python package dependency changes, additional dependency installation may be required depending on the release.
 
-### Sales Invoice Approval Workflow
+### Sales / Purchase Invoice Approval Workflow
 
-XSI BIR CAS includes the **Sales Invoice Approval** workflow. The workflow may be enabled or disabled by the administrator depending on the organization's accounting procedures.
+XSI BIR CAS includes the **Sales Invoice Approval**  and **Purchase Invoice Approval** workflows. These workflows may be enabled or disabled by the administrator depending on the organization's accounting procedures.
 
 After running:
 
@@ -289,11 +289,12 @@ After running:
 bench --site <site_name> migrate
 ```
 
-verify that the **Sales Invoice Approval** workflow has retained its previous **Active/Inactive** setting.
+verify that the **Sales Invoice Approval** and **Purchase Invoice Approval** workflow have retained their previous **Active/Inactive** setting.
 
 Navigate to:
 
 **Workflow → Sales Invoice Approval**
+**Workflow → Sales Purchase Approval**
 
 and check the **Is Active** setting.
 
@@ -302,9 +303,9 @@ For an existing installation, the workflow should remain in the state selected b
 * If the workflow was **Active** before the update, verify that it remains **Active**.
 * If the workflow was **Inactive** before the update, verify that it remains **Inactive**.
 
-This check is important because application fixtures may include the Sales Invoice Approval workflow definition. Fixture synchronization occurs during migration, and changes to the application's fixture configuration may affect values stored in the site's Workflow record.
+This check is important because application fixtures may include the Sales / Purchase Invoice Approval workflow definitions. Fixture synchronization occurs during migration, and changes to the application's fixture configuration may affect values stored in the site's Workflow record.
 
-Do not enable the workflow automatically unless the organization intends to use the XSI BIR CAS Sales Invoice approval process.
+Do not enable the workflow automatically unless the organization intends to use the XSI BIR CAS Sales / Purchase Invoice approval process.
 
 ---
 
@@ -321,9 +322,9 @@ After installation:
    * Preparer
    * Checker
    * Approver
-6. If the organization will use the included Sales Invoice approval process, open **Sales Invoice Approval** under **Workflow** and enable **Is Active**.
+6. If the organization will use the included Sales / Purchase Invoice approval process, open **Sales Invoice Approval** / **Purchase Invoice Approval** under **Workflow** and enable **Is Active**.
 
-The workflow may be left inactive for organizations that use a different Sales Invoice approval process.
+The workflow may be left inactive for organizations that use a different Invoice approval process.
 
 ### Item Tax Template Configuration for BIR VAT Reporting
 
@@ -432,8 +433,8 @@ The Account Name used for Output VAT must contain the text:
 For example:
 
 - `Output VAT`
-- `Output VAT - CT`
-- `21420 - Output VAT - CT`
+- `Output VAT - CO`
+- `21420 - Output VAT - CO`
 
 The RELIEF Summary List of Sales report uses the Sales Invoice tax rows associated with this account to calculate the **Output Tax** reported for each customer.
 
@@ -501,7 +502,7 @@ to access:
 
 Generate reports and forms by selecting the appropriate company and reporting period.
 
-Sales Invoices can be processed through the configured **Preparer → Checker → Approver** workflow before final submission.
+Sales / Purchase Invoices can be processed through the configured **Preparer → Checker → Approver** workflow before final submission.
 
 <!-- ---
 
